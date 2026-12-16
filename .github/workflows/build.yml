@@ -34,7 +34,7 @@ jobs:
         shell: pwsh
         run: |
           $binDirs = Get-ChildItem packages -Recurse -Filter stampinf.exe | Sort-Object { $_.FullName -notmatch '\\x64\\' } | Select-Object -ExpandProperty DirectoryName -Unique
-       $env:PATH = ($binDirs -join ';') + ';' + $env:PATH
+          $env:PATH = ($binDirs -join ';') + ';' + $env:PATH
           $projects = @{
             sklhdaudbus = 'src/sklhdaudbus/sklhdaudbus/sklhdaudbus.vcxproj'
             max98357a   = 'src/max98357a/max98357a/max98357a.vcxproj'
