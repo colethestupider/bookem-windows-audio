@@ -18,7 +18,7 @@ typedef INT32  j_s32;
 #include "csaudio.h"
 
 #define JSOF_POOL_TAG 'FOSJ'
-#define JSOF_FW_PATH  L"\\SystemRoot\\System32\\drivers\\jinlonsof\\sof-cml.ri"
+#define JSOF_FW_PATH  L"\\SystemRoot\\System32\\drivers\\jinlonsof\\sof-jsl.ri"
 
 #define JSOF_LOG(fmt, ...) \
     DbgPrintEx(DPFLTR_IHVAUDIO_ID, DPFLTR_ERROR_LEVEL, "jinlonsof: " fmt "\n", __VA_ARGS__)
@@ -32,7 +32,7 @@ typedef enum _JSOF_STAGE {
     JsofStageNone = 0,
     JsofStageInterface = 1,      /* got ADSP bus interface */
     JsofStageResources = 2,      /* got BAR0/BAR4/ppcap */
-    JsofStageFirmwareFile = 3,   /* read sof-cml.ri from disk */
+    JsofStageFirmwareFile = 3,   /* read sof-jsl.ri from disk */
     JsofStageDmaPrepared = 4,    /* code loader stream ready */
     JsofStageRomInit = 5,        /* ROM reported INIT_DONE */
     JsofStageFwEntered = 6,      /* ROM reported FW_ENTERED */

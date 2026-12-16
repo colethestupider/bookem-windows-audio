@@ -65,4 +65,7 @@ typedef struct _JSOF_CSAUDIO {
 
 NTSTATUS JsofCsAudioInit(_Inout_ PJSOF_CSAUDIO cs);
 VOID JsofCsAudioDeinit(_Inout_ PJSOF_CSAUDIO cs);
+VOID JsofCsAudioSendI2S(_In_ PJSOF_CSAUDIO cs, _In_ CSAudioEndpointType type,
+    _In_ UINT32 mclk, _In_ UINT32 bclk, _In_ UINT32 rate, _In_ UINT32 slots,
+    _In_ UINT32 slotWidth, _In_ UINT32 rxSlots, _In_ UINT32 txSlots, _In_ UINT32 validBits);
 VOID JsofCsAudioNotify(_In_ PJSOF_CSAUDIO cs, _In_ CSAudioEndpointType type, _In_ CSAudioEndpointRequest request);

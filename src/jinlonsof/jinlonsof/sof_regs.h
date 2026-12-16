@@ -58,7 +58,7 @@
 
 #define CNL_SSP_BASE_OFFSET         0x10000
 #define SSP_DEV_MEM_SIZE            0x1000
-#define CNL_SSP_COUNT               3
+#define CNL_SSP_COUNT               6   /* Jasper Lake: ICL_SSP_COUNT */
 #define SSP_SSC1_OFFSET             0x4
 #define SSP_SET_SCLK_CONSUMER       JSOF_BIT(25)
 #define SSP_SET_SFRM_CONSUMER       JSOF_BIT(24)
@@ -83,8 +83,8 @@
 #define HDA_FW_BOOT_ATTEMPTS        3
 #define JSOF_FW_READY_TIMEOUT_US    2000000
 
-/* cnl_chip_info (used for Comet Lake via cml_desc) */
-#define CNL_HOST_MANAGED_CORES_MASK 0xF
+/* jsl_chip_info: 2 DSP cores (Comet Lake has 4) */
+#define CNL_HOST_MANAGED_CORES_MASK 0x3
 #define CNL_INIT_CORE_MASK          0x1
 
 /* ---- SOF IPC3 ---- */

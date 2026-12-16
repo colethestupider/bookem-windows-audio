@@ -95,7 +95,7 @@
   <ItemGroup>
     <FilesToPackage Include="$(TargetPath)" />
     <FilesToPackage Include="@(Inf->'%(CopyOutput)')" Condition="'@(Inf)'!=''" />
-    <FilesToPackage Include="..\jinlonsof\firmware\sof-cml.ri" />
+    <FilesToPackage Include="..\jinlonsof\firmware\sof-jsl.ri" />
     <FilesToPackage Include="..\jinlonapo\jinlonapo.dll" />
   </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />

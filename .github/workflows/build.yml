@@ -1,0 +1,80 @@
+name: build
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  drivers:
+    runs-on: windows-2022
+    env:
+      WDKVER: 10.0.26100.6584
+    steps:
+      - uses: actions/checkout@v4
+      - uses: microsoft/setup-msbuild@v2
+
+      - name: Install SDK + WDK (NuGet, where src/Directory.Build.props expects them)
+        shell: pwsh
+        run: |
+          foreach ($p in 'Microsoft.Windows.SDK.CPP', 'Microsoft.Windows.SDK.CPP.x64', 'Microsoft.Windows.WDK.x64') {
+            nuget install $p -Version $env:WDKVER -OutputDirectory packages -NonInteractive
+            if ($LASTEXITCODE) { throw "nuget failed for $p" }
+          }
+
+      - name: Build APO DLL
+        shell: cmd
+        run: |
+          call "C:\Program Files\Microsoft Visual Studio\2022\Enterprise\VC\Auxiliary\Build\vcvars64.bat"
+          cd src\jinlonapo
+          cl /nologo /O2 /MT /EHsc /LD /DUNICODE /D_UNICODE jinlonapo.cpp /Fe:jinlonapo.dll /link /DEF:jinlonapo.def ole32.lib uuid.lib advapi32.lib
+          if errorlevel 1 exit /b 1
+          copy /y jinlonapo.dll ..\jinlonaudio\
+
+      - name: Build drivers
+        shell: pwsh
+        run: |
+          $projects = @{
+            sklhdaudbus = 'src/sklhdaudbus/sklhdaudbus/sklhdaudbus.vcxproj'
+            max98357a   = 'src/max98357a/max98357a/max98357a.vcxproj'
+            rt5682s     = 'src/rt5682s/rt5682s/rt5682s.vcxproj'
+            jinlonaudio = 'src/jinlonaudio/jinlonaudio.vcxproj'
+          }
+          foreach ($n in $projects.Keys) {
+            msbuild $projects[$n] /m /p:Configuration=Release /p:Platform=x64 `
+              /p:SpectreMitigation=false /p:Driver_SpectreMitigation=false `
+              /p:SignMode=Off /p:EnableInf2cat=false "/p:OutDir=$PWD\out\$n\"
+            if ($LASTEXITCODE) { throw "build failed: $n" }
+          }
+
+      - name: Package and test-sign
+        shell: pwsh
+        run: |
+          $signtool = (Get-ChildItem packages -Recurse -Filter signtool.exe | Where-Object FullName -match '\\x64\\' | Select-Object -First 1).FullName
+          $inf2cat  = (Get-ChildItem packages -Recurse -Filter Inf2Cat.exe | Select-Object -First 1).FullName
+          if (-not $signtool -or -not $inf2cat) { throw 'signtool or Inf2Cat not found' }
+          $cert = New-SelfSignedCertificate -Type CodeSigningCert -Subject 'CN=Jinlon Test' -CertStoreLocation Cert:\CurrentUser\My
+          New-Item -ItemType Directory dist | Out-Null
+          Export-Certificate -Cert $cert -FilePath dist\jinlon-test.cer | Out-Null
+          function Sign($file) {
+            & $signtool sign /fd SHA256 /sha1 $cert.Thumbprint $file
+            if ($LASTEXITCODE) { throw "signing failed: $file" }
+          }
+          foreach ($n in 'sklhdaudbus', 'max98357a', 'rt5682s', 'jinlonaudio') {
+            $d = New-Item -ItemType Directory "dist\drivers\$n"
+            Copy-Item "out\$n\$n.sys", "out\$n\$n.inf" $d
+            if ($n -eq 'jinlonaudio') {
+              Copy-Item src\jinlonsof\firmware\sof-jsl.ri, src\jinlonapo\jinlonapo.dll $d
+              Sign "$d\jinlonapo.dll"
+            }
+            Sign "$d\$n.sys"
+            & $inf2cat "/driver:$d" /os:10_X64 /uselocaltime
+            if ($LASTEXITCODE) { throw "Inf2Cat failed: $n" }
+            Sign "$d\$n.cat"
+          }
+          Copy-Item scripts\*, LICENSE, THIRD_PARTY_LICENSES.md, src\jinlonsof\firmware\LICENCE.Intel dist
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: jsl-audio-drivers
+          path: dist/
+          if-no-files-found: error

@@ -180,6 +180,7 @@ static widget* by_name(const char* n)
 static FILE* out;
 static int msg_count;
 static char cur_prefix[64];
+static uint32_t cur_role;   /* the driver's pipeline number (1=HP, 2=HsMic, 3=DMIC, 7=speaker) */
 
 static void emit(const char* what, const void* msg, uint32_t size)
 {
@@ -625,12 +626,13 @@ static void emit_mic_hpf(widget* host, widget* pga, uint32_t comp_id, uint32_t b
     }
 }
 
-static void gen_pipeline(uint32_t idx, int with_eq)
+static void gen_pipeline(uint32_t role, uint32_t idx, int with_eq)
 {
+    cur_role = role;
     widget* sched = NULL; widget* host = NULL; widget* pga = NULL; widget* dai = NULL;
     for (int i = 0; i < nw; i++) if (W[i].index == idx && W[i].id == DAPM_SCHEDULER) sched = &W[i];
     if (!sched) die("pipeline %u has no scheduler widget", idx);
-    snprintf(cur_prefix, sizeof(cur_prefix), "JSOF_PIPE%u", idx);
+    snprintf(cur_prefix, sizeof(cur_prefix), "JSOF_PIPE%u", role);
 
     /* DAI config blobs first (outside the message array) */
     for (int i = 0; i < nw && !with_eq; i++) {
@@ -703,7 +705,7 @@ static void gen_pipeline(uint32_t idx, int with_eq)
             emit(w->name, buf, (uint32_t)with_uuid(w, buf, sizeof(*v)));
             /* sof_ipc3_control_load_volume + kcontrol setup: SET_VALUE (0 dB, or +18 dB on pipeline 2 headset mic
              * where rt5682 analog boost is 0 dB to avoid preamp hiss) */
-            uint32_t init_vol = (w->index == 2) ? (uint32_t)(65536.0 * pow10db(18.0) + 0.5) : VOL_ZERO_DB;
+            uint32_t init_vol = (cur_role == 2) ? (uint32_t)(65536.0 * pow10db(18.0) + 0.5) : VOL_ZERO_DB;
             if (init_vol > v->max_value) init_vol = v->max_value;
             uint8_t cb[256]; memset(cb, 0, sizeof(cb));
             struct j_ctrl_data* cdata = (struct j_ctrl_data*)cb;
@@ -713,7 +715,7 @@ static void gen_pipeline(uint32_t idx, int with_eq)
             cdata->comp_id = w->comp_id; cdata->type = SOF_CTRL_TYPE_VALUE_CHAN_SET; cdata->cmd = SOF_CTRL_CMD_VOLUME;
             cdata->num_elems = w->mix_channels;
             for (uint32_t c = 0; c < w->mix_channels; c++) { chanv[c].channel = c; chanv[c].value = init_vol; }
-            emit(w->index == 2 ? "volume +18dB" : "volume 0dB", cdata, sz);
+            emit(cur_role == 2 ? "volume +18dB" : "volume 0dB", cdata, sz);
             fprintf(stderr, "  %s: volume min 0x%x max 0x%x ch %u ramp %u/%u fmt %u\n", w->name, v->min_value, v->max_value,
                 v->channels, v->ramp, v->initial_ramp, v->config.frame_fmt);
             pga = w;
@@ -733,10 +735,10 @@ static void gen_pipeline(uint32_t idx, int with_eq)
         }
     }
     if (with_eq) {
-        if (idx == 3) {
+        if (role == 3) {
             if (!host) die("DMIC EQ needs a host widget in pipeline %u", idx);
             emit_mic_hpf(host, NULL, DMIC_EQ_COMP_ID, DMIC_EQ_BUF_ID, "dmic_hpf");
-        } else if (idx == 2) {
+        } else if (role == 2) {
             if (!host || !pga) die("HsMic EQ needs host+PGA in pipeline %u", idx);
             emit_mic_hpf(host, pga, HSMIC_EQ_COMP_ID, HSMIC_EQ_BUF_ID, "hsmic_hpf");
         } else {
@@ -752,7 +754,7 @@ static void gen_pipeline(uint32_t idx, int with_eq)
         struct j_pipe_comp_connect c; memset(&c, 0, sizeof(c));
         c.hdr.size = sizeof(c); c.hdr.cmd = SOF_IPC_GLB_TPLG_MSG | SOF_IPC_TPLG_COMP_CONNECT;
         char what[128];
-        if (with_eq && idx != 2 && idx != 3 && src->id == DAPM_BUFFER && (snk->id == DAPM_DAI_IN || snk->id == DAPM_DAI_OUT)) {
+        if (with_eq && role != 2 && role != 3 && src->id == DAPM_BUFFER && (snk->id == DAPM_DAI_IN || snk->id == DAPM_DAI_OUT)) {
             /* buffer -> EQ -> new buffer -> DAI */
             uint32_t chain[4] = { src->comp_id, EQ_COMP_ID, EQ_BUF_ID, snk->comp_id };
             for (int k = 0; k < 3; k++) {
@@ -762,10 +764,10 @@ static void gen_pipeline(uint32_t idx, int with_eq)
             }
             continue;
         }
-        if (with_eq && (idx == 2 || idx == 3) && src->id == DAPM_BUFFER && snk->id == DAPM_AIF_OUT) {
+        if (with_eq && (role == 2 || role == 3) && src->id == DAPM_BUFFER && snk->id == DAPM_AIF_OUT) {
             /* buffer -> mic HPF EQ -> new buffer -> host */
-            uint32_t eq_id = (idx == 3) ? DMIC_EQ_COMP_ID : HSMIC_EQ_COMP_ID;
-            uint32_t buf_id = (idx == 3) ? DMIC_EQ_BUF_ID : HSMIC_EQ_BUF_ID;
+            uint32_t eq_id = (role == 3) ? DMIC_EQ_COMP_ID : HSMIC_EQ_COMP_ID;
+            uint32_t buf_id = (role == 3) ? DMIC_EQ_BUF_ID : HSMIC_EQ_BUF_ID;
             uint32_t chain[4] = { src->comp_id, eq_id, buf_id, snk->comp_id };
             for (int k = 0; k < 3; k++) {
                 c.source_id = chain[k]; c.sink_id = chain[k + 1];
@@ -787,7 +789,7 @@ static void gen_pipeline(uint32_t idx, int with_eq)
     fprintf(out, "    0,0,0,0 /* end */\n};\n");
     if (with_eq) {
         fprintf(out, "#define %s_EQ_MSG_COUNT %d\n#define %s_EQ_COMP_ID %u\n\n", cur_prefix, msg_count, cur_prefix,
-            idx == 3 ? (unsigned)DMIC_EQ_COMP_ID : idx == 2 ? (unsigned)HSMIC_EQ_COMP_ID : (unsigned)EQ_COMP_ID);
+            role == 3 ? (unsigned)DMIC_EQ_COMP_ID : role == 2 ? (unsigned)HSMIC_EQ_COMP_ID : (unsigned)EQ_COMP_ID);
         fprintf(stderr, "pipeline %u with EQ: %d messages\n", idx, msg_count);
         return;
     }
@@ -802,14 +804,18 @@ static void gen_pipeline(uint32_t idx, int with_eq)
 
 int main(int argc, char** argv)
 {
-    if (argc < 4) die("usage: tplg2ipc file.tplg out.h pipeline...");
+    if (argc < 4) die("usage: tplg2ipc file.tplg out.h [role=]pipeline[eq]...");
     load(argv[1]);
+    if (nw > EQ_COMP_ID) die("topology has %d widgets; EQ component ids would collide", nw);
     out = fopen(argv[2], "w"); if (!out) die("cannot write %s", argv[2]);
     fprintf(out, "/* Generated by tools/tplg2ipc from %s - do not edit.\n * Each message: u32 length (LE) followed by the IPC3 message bytes; length 0 ends the list. */\n#pragma once\n\n", argv[1]);
     for (int i = 3; i < argc; i++) {
         /* "7eq" -> pipeline 7 with the ChromeOS speaker EQ inserted before the DAI */
         int eq = strstr(argv[i], "eq") != NULL;
-        gen_pipeline((uint32_t)atoi(argv[i]), eq);
+        /* "role=index" selects topology pipeline "index" for driver role "role" */
+        const char* sep = strchr(argv[i], '=');
+        uint32_t role = (uint32_t)atoi(argv[i]);
+        gen_pipeline(role, sep ? (uint32_t)atoi(sep + 1) : role, eq);
     }
     fclose(out);
     return 0;

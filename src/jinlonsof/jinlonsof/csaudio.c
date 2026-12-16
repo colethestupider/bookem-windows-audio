@@ -78,3 +78,28 @@ VOID JsofCsAudioNotify(_In_ PJSOF_CSAUDIO cs, _In_ CSAudioEndpointType type, _In
     arg.endpointRequest = request;
     ExNotifyCallback(cs->Callback, &arg, &JsofCsAudioToken);
 }
+
+/* rt5682s only programs its PLL after it is told the SSP clocking. */
+VOID JsofCsAudioSendI2S(_In_ PJSOF_CSAUDIO cs, _In_ CSAudioEndpointType type,
+    _In_ UINT32 mclk, _In_ UINT32 bclk, _In_ UINT32 rate, _In_ UINT32 slots,
+    _In_ UINT32 slotWidth, _In_ UINT32 rxSlots, _In_ UINT32 txSlots, _In_ UINT32 validBits)
+{
+    if (!cs->Callback) {
+        return;
+    }
+    CsAudioArg arg;
+    RtlZeroMemory(&arg, sizeof(arg));
+    arg.argSz = sizeof(arg);
+    arg.endpointType = type;
+    arg.endpointRequest = CSAudioEndpointI2SParameters;
+    arg.i2sParameters.version = 1;
+    arg.i2sParameters.mclk = mclk;
+    arg.i2sParameters.bclk_rate = bclk;
+    arg.i2sParameters.frequency = rate;
+    arg.i2sParameters.tdm_slots = slots;
+    arg.i2sParameters.tdm_slot_width = slotWidth;
+    arg.i2sParameters.rx_slots = rxSlots;
+    arg.i2sParameters.tx_slots = txSlots;
+    arg.i2sParameters.valid_bits = validBits;
+    ExNotifyCallback(cs->Callback, &arg, &JsofCsAudioToken);
+}

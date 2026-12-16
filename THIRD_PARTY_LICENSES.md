@@ -33,3 +33,8 @@ No proprietary or paid third-party binaries are included.
   `sof-cml-rt5682-max98357a.tplg` (topology from `linux-firmware` / `thesofproject/sof-bin`).
 - Copyright (c) Intel Corporation and SOF Project contributors.
 - Licensed under the BSD-3-Clause License.
+
+## Jasper Lake port
+
+- `src/rt5682s`: coolstar/rt5682s (see `src/rt5682s/LICENSE.txt`).
+- `sof-jsl.ri` (community-signed) and `sof-jsl-rt5682-mx98360a.tplg`: sof-bin v2.2.6 (see `src/jinlonsof/firmware/LICENCE.Intel`).

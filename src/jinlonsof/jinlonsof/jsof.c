@@ -686,6 +686,14 @@ static VOID codec(PJSOF_CONTEXT ctx, ULONG ep, BOOLEAN on)
 {
     JSOF_EP* e = &g_ep[ep];
     if (on != e->CodecOn) {
+        if (on && (g_epcfg[ep].CsType == CSAudioEndpointTypeHeadphone ||
+                   g_epcfg[ep].CsType == CSAudioEndpointTypeMicJack)) {
+            struct j_dai_config dc;
+            RtlCopyMemory(&dc, g_epcfg[ep].DaiHwFree, sizeof(dc));
+            JsofCsAudioSendI2S(&ctx->CsAudio, g_epcfg[ep].CsType, dc.ssp.mclk_rate,
+                dc.ssp.bclk_rate, dc.ssp.fsync_rate, dc.ssp.tdm_slots, dc.ssp.tdm_slot_width,
+                dc.ssp.rx_slots, dc.ssp.tx_slots, dc.ssp.sample_valid_bits);
+        }
         JsofCsAudioNotify(&ctx->CsAudio, g_epcfg[ep].CsType, on ? CSAudioEndpointStart : CSAudioEndpointStop);
         e->CodecOn = on;
     }

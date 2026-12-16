@@ -19,7 +19,7 @@ PnpLockDown = 1
 [SourceDisksFiles]
 jinlonaudio.sys = 222
 jinlonapo.dll   = 222
-sof-cml.ri      = 222
+sof-jsl.ri      = 222
 
 [SignatureAttributes]
 jinlonaudio.sys = SignatureAttributes.DRM
@@ -34,7 +34,7 @@ PETrust = true
 %MfgName% = JINLON,NT$ARCH$.10.0...19041
 
 [JINLON.NT$ARCH$.10.0...19041]
-%JINLON.DeviceDesc% = JINLON_SA, CSAUDIO\ADSP&CTLR_VEN_8086&CTLR_DEV_02C8
+%JINLON.DeviceDesc% = JINLON_SA, CSAUDIO\ADSP&CTLR_VEN_8086&CTLR_DEV_4DC8
 
 [DestinationDirs]
 JINLON_SA.CopyList = 13          ; DriverStore (run from package)
@@ -45,7 +45,7 @@ jinlonaudio.sys
 jinlonapo.dll
 
 [JINLON_SA.FwList]
-sof-cml.ri
+sof-jsl.ri
 
 [JINLON_SA.AddReg]
 HKR,,AssociatedFilters,,"wdmaud,swmidi,redbook"
