@@ -1694,7 +1694,10 @@ VOID CMiniportWaveRTStream::OnHwNotify
     KIRQL oldIrql;
     KeAcquireSpinLock(&m_PositionSpinLock, &oldIrql);
 
-    if (m_bHwPrepared && m_ulNotificationsPerBuffer && m_ulDmaBufferSize)
+    if (m_bHwPrepared &&
+        m_ulNotificationsPerBuffer &&
+        m_ulDmaBufferSize &&
+        m_ullPerformanceCounterFrequency.QuadPart != 0)
     {
         LARGE_INTEGER qpcFrequency;
         LARGE_INTEGER qpc = KeQueryPerformanceCounter(&qpcFrequency);
