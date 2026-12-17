@@ -12,8 +12,8 @@ Tested and working on **Drawcia / Drawman** (Intel Celeron N4500).
 ### What Works
 - Internal speakers
 - Volume control & mute
-
-*(Headphone jack and internal mic have not been fully tested yet—feel free to open an issue if you test them.)*
+- Internal mic
+- Headphone/AUX jack
 
 ## Requirements
 - Windows 10 or 11 (64-bit)
