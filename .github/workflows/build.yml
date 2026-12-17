@@ -80,5 +80,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: jsl-audio-drivers
-          path: dist/
+          path: |
+            dist/
+            **/*.pdb
           if-no-files-found: error

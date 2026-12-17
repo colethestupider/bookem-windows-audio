@@ -234,6 +234,11 @@ NTSTATUS ToneGenerator::Init
     NTSTATUS        status      = STATUS_SUCCESS;
     KFLOATING_SAVE  saveData;
     
+    if (WfExt->Format.nChannels == 0 || WfExt->Format.wBitsPerSample < 8)
+    {
+        return STATUS_INVALID_PARAMETER;
+    }
+
     //
     // This sample supports PCM formats only. 
     //

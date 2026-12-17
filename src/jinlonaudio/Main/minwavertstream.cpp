@@ -276,6 +276,10 @@ Return Value:
     { 
         return STATUS_UNSUCCESSFUL; 
     }
+    if (pWfEx->nAvgBytesPerSec == 0 || pWfEx->nBlockAlign == 0)
+    {
+        return STATUS_INVALID_PARAMETER;
+    }
 
     m_pMiniport = reinterpret_cast<CMiniportWaveRT*>(Miniport_);
     if (m_pMiniport == NULL)
@@ -488,6 +492,11 @@ NTSTATUS CMiniportWaveRTStream::AllocateBufferWithNotification
     PAGED_CODE();
 
     ULONG ulBufferDurationMs = 0;
+
+    if (m_ulDmaMovementRate == 0 || m_pWfExt->Format.nBlockAlign == 0)
+    {
+        return STATUS_INVALID_PARAMETER;
+    }
 
     if ( (0 == RequestedSize_) || (RequestedSize_ < m_pWfExt->Format.nBlockAlign) )
     { 
@@ -753,6 +762,11 @@ _Out_   MEMORY_CACHING_TYPE    *CacheType_
 {
     PAGED_CODE();
 
+    if (m_pWfExt->Format.nBlockAlign == 0)
+    {
+        return STATUS_INVALID_PARAMETER;
+    }
+
     if ((0 == RequestedSize_) || (RequestedSize_ < m_pWfExt->Format.nBlockAlign))
     {
         return STATUS_UNSUCCESSFUL;
@@ -864,6 +878,11 @@ NTSTATUS CMiniportWaveRTStream::GetReadPacket
 {
     ULONG availablePacketNumber;
     ULONG droppedPackets;
+
+    if (m_ulDmaBufferSize == 0 || m_ulDmaMovementRate == 0)
+    {
+        return STATUS_DEVICE_NOT_READY;
+    }
 
     // The call must be from event driven mode
     if (m_ulNotificationsPerBuffer == 0)
@@ -1127,6 +1146,11 @@ NTSTATUS CMiniportWaveRTStream::GetPresentationPosition(_Out_  KSAUDIO_PRESENTAT
     ULONGLONG ullLinearPosition = { 0 };
     ULONGLONG ullPresentationPosition = { 0 };
     NTSTATUS status = STATUS_SUCCESS;
+
+    if (!m_pWfExt || m_pWfExt->Format.nAvgBytesPerSec == 0)
+    {
+        return STATUS_INVALID_DEVICE_STATE;
+    }
 
     status = GetPositions(&ullLinearPosition, &ullPresentationPosition, &timeStamp);
     if (!NT_SUCCESS(status))
@@ -1392,6 +1416,11 @@ VOID CMiniportWaveRTStream::UpdatePosition
     _In_ LARGE_INTEGER ilQPC
 )
 {
+    if (m_ulDmaBufferSize == 0)
+    {
+        return;
+    }
+
     // Convert ticks to 100ns units.
     LONGLONG  hnsCurrentTime = KSCONVERT_PERFORMANCE_TIME(m_ullPerformanceCounterFrequency.QuadPart, ilQPC);
 
