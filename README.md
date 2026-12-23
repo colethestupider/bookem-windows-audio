@@ -2,7 +2,7 @@
 
 Open-source Windows 10/11 (x64) audio drivers ported from `jinlon-windows-audio` for **Jasper Lake (Dedede)** Chromebooks.
 
-**Experimental Bookem port (Lenovo 100e Gen 3): not yet built or tested.** The Drawcia/Drawman test results apply to the original only.
+Bookem port (Lenovo 100e Gen 3, ALC1015): speakers working on one machine. Other features not fully tested. Intel ME must be enabled. The Drawcia/Drawman test results apply to the original only.
 
 ## Supported Hardware
 - **Audio DSP:** Intel Jasper Lake SOF (`PCI\VEN_8086&DEV_4DC8`)
