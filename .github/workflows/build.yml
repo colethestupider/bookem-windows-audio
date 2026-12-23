@@ -40,7 +40,7 @@ jobs:
           $projects = @{
             sklhdaudbus = 'src/sklhdaudbus/sklhdaudbus/sklhdaudbus.vcxproj'
             max98357a   = 'src/max98357a/max98357a/max98357a.vcxproj'
-            rt5682s     = 'src/rt5682s/rt5682s/rt5682s.vcxproj'
+            rt5682     = 'src/rt5682/rt5682/rt5682.vcxproj'
             jinlonaudio = 'src/jinlonaudio/jinlonaudio.vcxproj'
           }
           foreach ($n in $projects.Keys) {
@@ -63,7 +63,7 @@ jobs:
             & $signtool sign /fd SHA256 /sha1 $cert.Thumbprint $file
             if ($LASTEXITCODE) { throw "signing failed: $file" }
           }
-          foreach ($n in 'sklhdaudbus', 'max98357a', 'rt5682s', 'jinlonaudio') {
+          foreach ($n in 'sklhdaudbus', 'max98357a', 'rt5682', 'jinlonaudio') {
             $d = New-Item -ItemType Directory "dist\drivers\$n"
             Copy-Item "out\$n\$n.sys", "out\$n\$n.inf" $d
             if ($n -eq 'jinlonaudio') {

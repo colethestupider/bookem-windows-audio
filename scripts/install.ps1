@@ -41,9 +41,9 @@ if (-not $testSigningWasOn) {
     if ($LASTEXITCODE -ne 0) { throw 'bcdedit failed (make sure Secure Boot is disabled in UEFI).' }
 }
 
-Write-Host '== 5. Installing driver packages (sklhdaudbus, max98357a, rt5682s, jinlonaudio)'
+Write-Host '== 5. Installing driver packages (sklhdaudbus, max98357a, rt5682, jinlonaudio)'
 $rebootNeeded = -not $testSigningWasOn
-foreach ($p in 'sklhdaudbus\sklhdaudbus.inf', 'max98357a\max98357a.inf', 'rt5682s\rt5682s.inf', 'jinlonaudio\jinlonaudio.inf') {
+foreach ($p in 'sklhdaudbus\sklhdaudbus.inf', 'max98357a\max98357a.inf', 'rt5682\rt5682.inf', 'jinlonaudio\jinlonaudio.inf') {
     $full = Join-Path (Join-Path $here 'drivers') $p
     if (-not (Test-Path $full)) { $full = Join-Path $here $p }
     if (-not (Test-Path $full)) { throw "Driver INF not found: $p (extract the full ZIP before running install.cmd)" }

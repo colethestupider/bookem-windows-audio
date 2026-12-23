@@ -36,5 +36,5 @@ No proprietary or paid third-party binaries are included.
 
 ## Jasper Lake port
 
-- `src/rt5682s`: coolstar/rt5682s (see `src/rt5682s/LICENSE.txt`).
-- `sof-jsl.ri` (community-signed) and `sof-jsl-rt5682-mx98360a.tplg`: sof-bin v2.2.6 (see `src/jinlonsof/firmware/LICENCE.Intel`).
+- `src/rt5682`: coolstar/rt5682 (see `src/rt5682/LICENSE.txt`).
+- `sof-jsl.ri` (community-signed) and `sof-jsl-rt5682-rt1015.tplg`: sof-bin v2.2.6 (see `src/jinlonsof/firmware/LICENCE.Intel`).

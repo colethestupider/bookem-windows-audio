@@ -81,7 +81,7 @@ static VOID unregister_target(VOID)
 static BOOLEAN link_is_rt5682_vendor(PCUNICODE_STRING link)
 {
     /* e.g. \??\HID#10EC5682&Col02#5&2765e445&0&0001#{4d1e55b2-...} */
-    static const WCHAR pat[] = L"RTL5682&COL02";
+    static const WCHAR pat[] = L"10EC5682&COL02";
     const USHORT plen = (USHORT)(sizeof(pat) / sizeof(WCHAR) - 1);
     USHORT n = link->Length / sizeof(WCHAR);
     for (USHORT i = 0; i + plen <= n; i++) {
